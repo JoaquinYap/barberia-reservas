@@ -17,6 +17,15 @@ export type Barber = {
 
 export const BUSINESS_NAME = "Barbería El Filo";
 
+/** Dato de ejemplo: reemplazar por la dirección real del local. */
+export const BUSINESS_ADDRESS = "Av. Ejemplo 1234, Buenos Aires";
+
+/**
+ * Zona horaria del local. Argentina no usa horario de verano, así que el
+ * desfase con UTC es fijo; se usa para exportar los turnos al calendario.
+ */
+export const BUSINESS_UTC_OFFSET_MIN = -3 * 60;
+
 export const services: Service[] = [
   {
     id: "corte",

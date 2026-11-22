@@ -1,6 +1,8 @@
 // Almacén de reservas. Por ahora guarda en localStorage (solo en este
 // navegador); en el siguiente paso se reemplaza por la base de datos.
 
+import { overlaps } from "./availability";
+
 export type Booking = {
   id: string;
   serviceId: string;
@@ -11,6 +13,8 @@ export type Booking = {
   start: number;
   end: number;
   customerName: string;
+  /** Teléfono o WhatsApp, opcional (para avisar cambios o recordatorios). */
+  phone?: string;
 };
 
 const KEY = "barberia.bookings.v1";
@@ -18,6 +22,17 @@ const EMPTY: Booking[] = [];
 
 let cache: Booking[] | null = null;
 const listeners = new Set<() => void>();
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
+
+// Si el usuario reserva o cancela en otra pestaña, esta se entera.
+function handleStorage(event: StorageEvent) {
+  if (event.key !== KEY && event.key !== null) return;
+  cache = null;
+  notify();
+}
 
 function read(): Booking[] {
   if (cache) return cache;
@@ -38,14 +53,16 @@ function write(next: Booking[]) {
   } catch {
     // Sin almacenamiento (modo privado, etc.): queda solo en memoria.
   }
-  listeners.forEach((listener) => listener());
+  notify();
 }
 
 export const bookingsStore = {
   subscribe(listener: () => void) {
     listeners.add(listener);
+    if (listeners.size === 1) window.addEventListener("storage", handleStorage);
     return () => {
       listeners.delete(listener);
+      if (listeners.size === 0) window.removeEventListener("storage", handleStorage);
     };
   },
   getSnapshot: read,
@@ -57,5 +74,19 @@ export const bookingsStore = {
   },
   remove(id: string) {
     write(read().filter((b) => b.id !== id));
+  },
+  /**
+   * Vuelve a agregar una reserva cancelada ("Deshacer"). Devuelve `false`
+   * si mientras tanto alguien ocupó ese horario con el mismo barbero.
+   */
+  restore(booking: Booking): boolean {
+    const current = read();
+    if (current.some((b) => b.id === booking.id)) return true;
+    const taken = current.some(
+      (b) => b.barberId === booking.barberId && b.date === booking.date && overlaps(b, booking),
+    );
+    if (taken) return false;
+    write([...current, booking]);
+    return true;
   },
 };

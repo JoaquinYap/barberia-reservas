@@ -34,3 +34,12 @@ export function formatDateLong(key: string): string {
     month: "long",
   }).format(fromDateKey(key));
 }
+
+/** "2026-11-24" -> "mar, 24 nov" */
+export function formatDateShort(key: string): string {
+  return new Intl.DateTimeFormat("es-AR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(fromDateKey(key));
+}
