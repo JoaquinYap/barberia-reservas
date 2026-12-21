@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: barberia-api
+
+  # Los valores por defecto coinciden con el docker-compose.yml de la raíz.
+  # En producción se pisan con variables de entorno (DB_URL, DB_USER, DB_PASSWORD).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/barberia}
+    username: ${DB_USER:barberia}
+    password: ${DB_PASSWORD:barberia}
+
+  jpa:
+    # El esquema lo crean las migraciones de Flyway; Hibernate solo verifica
+    # que las entidades coincidan con las tablas.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+barberia:
+  # Zona horaria del local: define qué es "hoy" y qué horarios ya pasaron.
+  zona-horaria: America/Argentina/Buenos_Aires
+  # Cada cuántos minutos puede empezar un turno.
+  intervalo-turnos-min: 30
+  # Orígenes que pueden llamar a la API desde el navegador (el frontend Next.js).
+  cors-origenes: ${CORS_ORIGENES:http://localhost:3000}
